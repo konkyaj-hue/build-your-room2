@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>החדר שלי בלייב</title>
+<meta name="claude:search" content="אפליקציית מצלמה חיה שמראה את החדר ומאפשרת להניח עליו מוצרים אמיתיים מחנויות כמו איקאה ובאג, או מכל קישור למוצר. לכל מוצר יש רוחב, גובה ועומק בסנטימטרים, והוא מוצג בתלת ממד בגודל האמיתי לפי קנה מידה שמודדים בחדר. מסך נקי עם כפתור עגול שפותח קטלוג של מקלדות, קונסולות, מיטות, ארונות, בובות פופ, שעונים, עציצים ועוד. בדומה לאפליקציות מציאות רבודה לעיצוב חדרים.">
+<style>
+:root{color-scheme:dark;--ink:#f4f2ee;--mut:#b6b8c0;--ac:#ff6f59;--glass:rgba(20,21,26,.72);--pn:#1b1d23;--pn2:#2a2d36;--pn3:#343844}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#000;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Rubik,Arial,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{background:var(--pn2);border:0;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;white-space:nowrap}
+button.pri{background:var(--ac);color:#1a0d0a;font-weight:700}
+button[disabled]{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+[hidden]{display:none!important}
+
+#stage{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;background:#000}
+#vid,#bgi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#layer{position:absolute;inset:0}
+.it{position:absolute;left:0;top:0;width:0;height:0}
+.it img{position:absolute;left:0;top:0;transform-origin:0 0;cursor:grab;-webkit-user-drag:none;user-select:none;max-width:none}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.hb{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;padding:0;display:none;place-items:center;box-shadow:0 2px 10px #0008;touch-action:none}
+.hb svg{width:22px;height:22px}
+#hs{background:var(--ac);color:#1a0d0a;cursor:nwse-resize}
+#hd{background:#fff;color:#c0392b}
+#stage.ruling{cursor:crosshair}
+
+#menuBtn{position:fixed;z-index:5;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));width:64px;height:64px;border-radius:50%;padding:0;background:var(--glass);border:2px solid #ffffff55;display:grid;place-items:center;box-shadow:0 4px 18px #0007;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#menuBtn svg{width:36px;height:36px}
+
+#toast{position:fixed;z-index:20;top:max(24px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#000d;padding:10px 16px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:min(560px,80vw);text-align:center}
+#toast.on{opacity:1}
+
+#camMsg{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:24px;background:#0b0c0f}
+#camMsg .box{max-width:420px;text-align:center}
+#camMsg svg{width:72px;height:72px;color:var(--ac)}
+#camMsg h1{font-size:28px;line-height:1.1;margin:12px 0 8px}
+#camMsg p{color:var(--mut);margin:0 0 18px}
+#camMsg .acts{justify-content:center}
+
+#rulBar{position:fixed;z-index:6;top:max(16px,env(safe-area-inset-top));left:16px;right:96px;background:var(--glass);border-radius:16px;padding:10px 14px;display:flex;gap:10px;align-items:center;font-size:15px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#rulBar span{flex:1}
+
+#sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;height:88vh;background:var(--pn);border-radius:22px 22px 0 0;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .25s ease;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -10px 40px #0008}
+#sheet.on{transform:none}
+.sh-top{display:flex;align-items:center;gap:8px;padding:14px 16px 8px}
+.sh-top h2{flex:1;margin:0;font-size:22px}
+.sh-body{flex:1;overflow:auto;padding:0 16px 12px}
+.line{display:flex;gap:8px;margin-bottom:8px}
+.line input{flex:1;min-height:48px;border-radius:12px;border:0;background:var(--pn2);padding:0 14px;font-size:16px}
+.line input:focus{outline:2px solid var(--ac)}
+#note{background:#3a2420;color:#ffd3c9;border-radius:12px;padding:10px 12px;font-size:14px;margin:4px 0 10px}
+#cats{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+#cats button{min-height:38px;border-radius:20px;font-size:14px;padding:0 12px}
+#cats button.on{background:var(--ink);color:var(--pn)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.card{position:relative;display:flex;flex-direction:column;background:#fff;color:#1b1b1b;border-radius:14px;overflow:hidden}
+.card .pick{display:flex;flex-direction:column;align-items:stretch;gap:2px;background:none;padding:8px;height:100%;text-align:start;white-space:normal;color:inherit;border-radius:0}
+.card img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff}
+.card .nm{font-size:13px;line-height:1.3;max-height:3.9em;overflow:hidden}
+.card .st{font-size:12px;color:#6b6e76}
+.card .rm{position:absolute;top:6px;left:6px;min-height:32px;width:32px;padding:0;border-radius:50%;background:#1b1b1bcc;color:#fff;font-size:14px}
+.hint{color:var(--mut);font-size:14px;margin:6px 0}
+.sh-foot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 14px;border-top:1px solid #ffffff14}
+.sh-foot button{flex:1 1 auto}
+
+#ed{position:fixed;z-index:7;left:0;right:0;bottom:0;max-height:50vh;overflow:auto;background:var(--pn);border-radius:22px 22px 0 0;padding:10px 16px max(14px,env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0008}
+.ed-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ed-top h2{flex:1;margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dims label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
+.dims .f{display:flex;align-items:center;background:var(--pn2);border-radius:12px;padding:0 10px}
+.dims input{width:100%;min-height:46px;border:0;background:none;font-size:18px;font-weight:600;direction:ltr;text-align:right;color:var(--ink)}
+.dims input:focus{outline:none}
+.dims .f:focus-within{outline:2px solid var(--ac)}
+.dims small{color:var(--mut);font-size:13px;margin-inline-start:4px}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);margin:8px 0 4px;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--ac)}
+.row{display:grid;grid-template-columns:7.6em minmax(0,1fr) 3.6em;align-items:center;gap:8px;min-height:40px}
+.row label{font-size:14px;color:var(--mut)}
+.row output{font-size:13px;color:var(--mut);direction:ltr;text-align:left}
+input[type=range]{width:100%;accent-color:var(--ac);height:32px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.acts button{flex:1 1 auto;font-size:14px;padding:0 10px}
+.acts button.on{background:#ffd3c9;color:#1a0d0a}
+
+.dlg{position:fixed;inset:0;z-index:15;background:#000c;display:none;place-items:center;padding:16px}
+.dlg.on{display:grid}
+.dlg .box{background:var(--pn);border-radius:18px;padding:16px;max-width:560px;width:100%;max-height:100%;overflow:auto}
+.dlg h3{margin:0 0 6px;font-size:20px}
+.dlg p{margin:0 0 12px;color:var(--mut);font-size:15px}
+#shotImg{width:100%;border-radius:12px;display:block;margin-bottom:12px}
+#rulCm{width:100%;min-height:52px;border-radius:12px;border:0;background:var(--pn2);padding:0 14px;font-size:22px;direction:ltr;text-align:right;margin-bottom:10px}
+#drop{position:fixed;inset:0;z-index:30;background:#ff6f59cc;color:#1a0d0a;font-size:24px;font-weight:700;display:none;place-items:center;pointer-events:none}
+#drop.on{display:grid}
+input[type=file]{display:none}
+
+@media (min-width:900px){
+ #sheet{left:auto;right:0;top:0;bottom:0;width:460px;height:auto;border-radius:0;transform:translateX(105%)}
+ #ed{left:auto;right:16px;bottom:16px;width:420px;border-radius:20px;max-height:calc(100vh - 120px)}
+}
+@media (prefers-reduced-motion:reduce){#sheet,#toast{transition:none}}
+</style>
+</head>
+<body>
+<main id="stage">
+ <video id="vid" playsinline muted autoplay></video>
+ <img id="bgi" alt="" hidden>
+ <div id="layer"></div>
+ <svg id="ov"><polygon id="ovp" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="7 5" points=""/><g id="rul" hidden><line id="rl" stroke="#ffd60a" stroke-width="4" stroke-linecap="round"/><circle id="ra" r="8" fill="#ffd60a"/><circle id="rb" r="8" fill="#ffd60a"/><text id="rt" fill="#fff" font-size="16" font-weight="700" text-anchor="middle" paint-order="stroke" stroke="#000" stroke-width="4"></text></g></svg>
+ <button id="hd" class="hb" aria-label="הסר מהחדר"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+ <button id="hs" class="hb" aria-label="גררו כדי להגדיל ולסובב"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
+</main>
+
+<button id="menuBtn" aria-label="הוספת מוצרים">
+ <svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M18 6 30 12.5v14L18 33 6 26.5v-14Z"/><path d="M6 12.5 18 19l12-6.5M18 19v14" opacity=".75"/><circle cx="31" cy="30" r="7" fill="#ff6f59" stroke="none"/><path d="M31 26.5v7M27.5 30h7" stroke="#1a0d0a" stroke-width="2.4" stroke-linecap="round"/></svg>
+</button>
+
+<div id="camMsg" hidden>
+ <div class="box">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="4"/></svg>
+  <h1>מצלמה</h1>
+  <p id="camT">צריך לאשר גישה למצלמה כדי לראות את החדר.</p>
+  <div class="acts"><button id="camRetry" class="pri">נסו שוב</button><button id="camPhoto">השתמשו בתמונה במקום</button></div>
+ </div>
+</div>
+
+<div id="rulBar" hidden><span>גררו קו לאורך משהו שאתם יודעים את האורך שלו, למשל רוחב השולחן</span><button id="rulX">ביטול</button></div>
+
+<section id="sheet" aria-label="הוספת מוצרים" aria-hidden="true">
+ <div class="sh-top"><h2>הוספת מוצר אמיתי</h2><button id="shClose" aria-label="סגירה">סגור</button></div>
+ <div class="sh-body">
+  <div class="line"><input id="lnk" type="url" inputmode="url" placeholder="הדביקו קישור למוצר מכל חנות" autocomplete="off"><button id="lnkGo" class="pri">הוסף</button></div>
+  <div class="line"><input id="q" type="search" placeholder="חיפוש בחנויות, למשל GK61 או מיטה" autocomplete="off"><button id="qGo">חפש</button></div>
+  <div id="note" hidden></div>
+  <div id="cats"></div>
+  <div id="grid"></div>
+ </div>
+ <div class="sh-foot"><button id="bShot">צלם תמונה</button><button id="bRuler">קנה מידה</button><button id="bFlip">החלף מצלמה</button><button id="bUpl">העלה תמונה של מוצר</button></div>
+</section>
+
+<section id="ed" hidden aria-label="עריכת מוצר">
+ <div class="ed-top"><h2 id="edn"></h2><button id="bDone" class="pri">סיום</button></div>
+ <div class="dims">
+  <label for="dW">רוחב<span class="f"><input id="dW" type="number" inputmode="decimal" step="0.1" min="0.5"><small>ס"מ</small></span></label>
+  <label for="dH">גובה<span class="f"><input id="dH" type="number" inputmode="decimal" step="0.1" min="0.5"><small>ס"מ</small></span></label>
+  <label for="dD">עומק<span class="f"><input id="dD" type="number" inputmode="decimal" step="0.1" min="0"><small>ס"מ</small></span></label>
+ </div>
+ <label class="chk"><input id="dL" type="checkbox" checked> לשמור על הפרופורציות של התמונה</label>
+ <div class="row"><label for="rS">גודל</label><input id="rS" type="range" min="10" max="400" step="1"><output id="oS"></output></div>
+ <div class="row"><label for="rY">סובב לצדדים</label><input id="rY" type="range" min="-85" max="85" step="1"><output id="oY"></output></div>
+ <div class="row"><label for="rX">הטה קדימה</label><input id="rX" type="range" min="-85" max="85" step="1"><output id="oX"></output></div>
+ <div class="row"><label for="rR">סיבוב</label><input id="rR" type="range" min="-180" max="180" step="1"><output id="oR"></output></div>
+ <div class="acts"><button id="bUndo" disabled>בטל</button><button id="bDup">שכפל</button><button id="bMir">היפוך</button><button id="bRst">גודל אמיתי</button><button id="bBg">החזר רקע</button><button id="bDel">הסר</button></div>
+ <p class="hint" id="edHint"></p>
+</section>
+
+<div id="shotDlg" class="dlg" role="dialog" aria-modal="true" aria-labelledby="shotH">
+ <div class="box"><h3 id="shotH">הצילום מוכן</h3><p>בטלפון אפשר גם ללחוץ לחיצה ארוכה על התמונה כדי לשמור אותה.</p><img id="shotImg" alt="צילום החדר עם המוצרים"><div class="acts"><button id="shotSave" class="pri">שמור תמונה</button><button id="shotX">סגור</button></div></div>
+</div>
+<div id="rulDlg" class="dlg" role="dialog" aria-modal="true" aria-labelledby="rulH">
+ <div class="box"><h3 id="rulH">כמה סנטימטרים אורך הקו?</h3><p>למשל, אם מדדתם את רוחב השולחן ויודעים שהוא 120 ס"מ, כתבו 120. מעכשיו כל המוצרים יוצגו בגודל האמיתי שלהם.</p><input id="rulCm" type="number" inputmode="decimal" step="0.1" min="1" placeholder="120"><div class="acts"><button id="rulOk" class="pri">שמור קנה מידה</button><button id="rulNo">ביטול</button></div></div>
+</div>
+<div id="drop">שחררו כאן כדי להוסיף את המוצר</div>
+<div id="toast" role="status"></div>
+<input id="fProd" type="file" accept="image/*" multiple>
+<input id="fBg" type="file" accept="image/*" capture="environment">
+
+<script>
+{
+/* ---------- basics ---------- */
+const $=s=>document.querySelector(s),stage=$('#stage'),layer=$('#layer'),vid=$('#vid'),bgi=$('#bgi'),sheet=$('#sheet');
+const D=Math.PI/180,enc=encodeURIComponent,r1=n=>Math.round(n*10)/10;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let items=[],sel=null,undo=[],uid=1,stream=null,facing='environment',server=false,cat='',ruler=null,shown=[];
+const MINE=[],PB={};
+let ppcRel=1/160,calibrated=false;
+try{const v=+localStorage.getItem('room-ppc');if(v>0){ppcRel=v;calibrated=true}}catch(_){}
+const dims=()=>{const r=stage.getBoundingClientRect();return {W:r.width,H:r.height}};
+const ppc=()=>ppcRel*dims().W;
+const toastEl=$('#toast');let tt;
+function toast(s,ms=3400){toastEl.textContent=s;toastEl.classList.add('on');clearTimeout(tt);if(ms)tt=setTimeout(()=>toastEl.classList.remove('on'),ms)}
+const load=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+
+/* ---------- categories: live searches in real stores ---------- */
+const CATS=[
+ ['mine','המוצרים שלי',[]],
+ ['kb','מקלדות',[['bug','מקלדת גיימינג'],['bug','מקלדת מכנית']],44],
+ ['mouse','עכברים',[['bug','עכבר גיימינג']],13],
+ ['head','אוזניות',[['bug','אוזניות גיימינג']],20],
+ ['mon','מסכים',[['bug','מסך גיימינג'],['bug','מסך מחשב']],62],
+ ['console','קונסולות',[['bug','PlayStation 5'],['bug','Xbox Series'],['bug','Nintendo Switch']],39],
+ ['games','משחקים',[['bug','משחק PS5'],['bug','משחק Nintendo Switch']],17],
+ ['pad','בקרים',[['bug','בקר DualSense'],['bug','בקר Xbox']],16],
+ ['pc','מחשבים',[['bug','מחשב גיימינג']],45],
+ ['chair','כיסאות גיימינג',[['bug','כיסא גיימינג'],['ikea','כיסא גיימינג']],130],
+ ['desk','שולחנות',[['ikea','שולחן כתיבה'],['ikea','שולחן גיימינג']],120],
+ ['led','לדים ותאורה',[['ikea','תאורת לד'],['ikea','פס לד'],['bug','פס לד']],100],
+ ['lamp','מנורות',[['ikea','מנורת שולחן'],['ikea','מנורה עומדת']],50],
+ ['mic','מיקרופונים',[['bug','מיקרופון']],25],
+ ['cam','מצלמות',[['bug','מצלמת רשת'],['bug','מצלמה דיגיטלית']],12],
+ ['tripod','חצובות',[['bug','חצובה']],150],
+ ['tv','טלוויזיות',[['bug','טלוויזיה']],125],
+ ['spk','רמקולים',[['bug','רמקול'],['bug','מקרן קול']],25],
+ ['stream','ממירים וסטרימרים',[['bug','סטרימר'],['bug','Apple TV']],12],
+ ['bed','מיטות',[['ikea','מיטה'],['ikea','מיטת יחיד'],['ikea','מיטת קומותיים']],200],
+ ['ward','ארונות',[['ikea','ארון בגדים'],['ikea','ארון']],200],
+ ['shelf','מדפים וכוורות',[['ikea','מדף קיר'],['ikea','כוורת']],80],
+ ['dolls','בובות',[['ikea','בובה רכה'],['bug','ברבי'],['ikea','צעצוע רך']],30],
+ ['pop','פופים ודמויות',[['bug','Funko'],['bug','דמויות'],['bug','ברבי']],10,'לפופ מסוים (Funko Pop), הדביקו למעלה קישור לעמוד שלו בכל חנות. הגודל הרגיל של פופ הוא כ-10 ס"מ.'],
+ ['clock','שעונים',[['ikea','שעון קיר'],['ikea','שעון מעורר']],30],
+ ['plant','עציצים וצמחים',[['ikea','צמח מלאכותי'],['ikea','עציץ']],60],
+ ['art','פוסטרים ותמונות',[['ikea','תמונה'],['ikea','פוסטר'],['ikea','מסגרת']],50],
+ ['mirror','מראות',[['ikea','מראה']],60],
+ ['sofa','ספות ופופים',[['ikea','ספה'],['ikea','כורסה'],['ikea','פוף']],200],
+ ['rug','שטיחים',[['ikea','שטיח']],200],
+ ['curtain','וילונות',[['ikea','וילון']],250],
+ ['box','קופסאות אחסון',[['ikea','קופסת אחסון']],30],
+ ['toys','צעצועים',[['ikea','צעצוע'],['bug','צעצוע']],25],
+ ['deco','קישוטים',[['ikea','קישוט'],['ikea','נר'],['ikea','אגרטל']],20],
+ ['sport','כושר',[['bug','אופני כושר'],['bug','הליכון'],['bug','צמיד כושר']],100],
+];
+const FLAT=new Set(['art','mirror','clock','curtain','rug']);
+const KW=[['kb',/מקלד|keyboard/i],['mouse',/עכבר|mouse/i],['head',/אוזני|headset|headphone/i],['mon',/מסך|monitor/i],['pad',/בקר|controller|dualsense/i],['console',/קונסול|playstation|xbox|nintendo|ps5/i],['chair',/כיסא|chair/i],['desk',/שולחן|desk/i],['bed',/מיטה|bed\b/i],['ward',/ארון|wardrobe/i],['pop',/funko|פופ/i],['clock',/שעון|clock/i],['plant',/צמח|עציץ|plant/i],['tv',/טלוויז|\btv\b/i],['mic',/מיקרופון|microphone/i],['tripod',/חצוב|tripod/i],['spk',/רמקול|speaker/i],['lamp',/מנור|lamp/i],['led',/לד\b|led/i],['art',/פוסטר|תמונה|poster|frame/i],['mirror',/מראה|mirror/i],['sofa',/ספה|כורס|sofa/i],['rug',/שטיח|rug/i],['dolls',/בובה|plush/i]];
+const guessCat=n=>(KW.find(([,re])=>re.test(n||''))||[null])[0];
+const longOf=k=>(CATS.find(c=>c[0]===k)||[])[3]||40;
+
+/* ---------- products and size ---------- */
+const nat=p=>p.useRaw&&p.raw?[p.rw,p.rh]:[p.iw,p.ih];
+const asp=p=>{const [w,h]=nat(p);return h/w};
+const srcOf=p=>p.useRaw&&p.raw?p.raw:p.src;
+function darkOf(p){const s=srcOf(p);if(p._dkFor!==s){p._dkFor=s;p._dk=s;mkDark(s).then(d=>{if(p._dkFor===s){p._dk=d;render()}}).catch(()=>{})}return p._dk}
+async function mkDark(s){const im=await load(s),k=Math.min(1,500/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(0,0,0,.5)';x.fillRect(0,0,c.width,c.height);return c.toDataURL('image/png')}
+function resolveDims(dd,a,k){dd=dd||{};let w=dd.w,h=dd.h,d=dd.d;const L=dd.list||[];
+ if(!w&&!h){if(L.length>=3){w=L[0];d=d||L[1];h=L[2]}
+  else if(L.length===2){const [p,q]=L,fit=(x,y)=>Math.abs(Math.log((y/x)/a))<.4;if(fit(p,q)){w=p;h=q}else if(fit(q,p)){w=q;h=p}else{w=p;d=d||q}}
+  else if(L.length===1){if(a>1)h=L[0];else w=L[0]}}
+ if(w)h=w*a;else if(h)w=h/a;
+ if(!w){const s=longOf(k);if(a>1){h=s;w=h/a}else{w=s;h=w*a}}
+ if(!d)d=FLAT.has(k)?3:Math.max(1,Math.min(w,h)*.35);
+ return {w:r1(w),h:r1(h),d:r1(d)}}
+
+/* ---------- 3D geometry (orthographic, so the photo stays exact) ---------- */
+const m3=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
+function rot(it){const a=it.r*D,b=it.rx*D,c=it.ry*D,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cc=Math.cos(c),sc=Math.sin(c);
+ return m3(m3([[ca,-sa,0],[sa,ca,0],[0,0,1]],[[1,0,0],[0,cb,-sb],[0,sb,cb]]),[[cc,0,sc],[0,1,0],[-sc,0,cc]])}
+function geo(it){const p=PB[it.pid],{W,H}=dims(),k=ppc()*it.s,w=p.w*k,h=p.h*k,dd=Math.max(0,p.d*k),R=rot(it),cx=it.x*W,cy=it.y*H;
+ const n=Math.abs(R[2][2])>.9995||dd<2?1:Math.min(26,Math.max(2,Math.ceil(dd/2.2)));
+ const a=R[0][0]*it.fx,b=R[1][0]*it.fx,c=R[0][1],d=R[1][1],L=[];
+ for(let i=0;i<n;i++){const zc=n===1?0:dd/2-dd*i/(n-1);L.push({i,M:[a,b,c,d,cx+R[0][2]*zc-a*w/2-c*h/2,cy+R[1][2]*zc-b*w/2-d*h/2],z:R[2][2]*zc})}
+ L.sort((p,q)=>p.z-q.z);return {L,w,h}}
+const ap=(M,x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]];
+
+/* ---------- render ---------- */
+function render(){const keep=new Set();
+ for(const it of items){const p=PB[it.pid];if(!p)continue;keep.add(String(it.u));
+  let el=layer.querySelector(`.it[data-u="${it.u}"]`);if(!el){el=document.createElement('div');el.className='it';el.dataset.u=it.u}
+  if(el!==layer.lastElementChild)layer.appendChild(el);
+  const g=geo(it),src=srcOf(p),dk=darkOf(p);
+  while(el.children.length<g.L.length){const im=document.createElement('img');im.alt='';im.draggable=false;im.dataset.u=it.u;el.appendChild(im)}
+  while(el.children.length>g.L.length)el.lastChild.remove();
+  g.L.forEach((l,j)=>{const im=el.children[j],s=l.i===0?src:dk;if(im.getAttribute('src')!==s)im.src=s;im.style.width=g.w+'px';im.style.height=g.h+'px';im.style.transform=`matrix(${l.M.join(',')})`})}
+ for(const e of [...layer.children])if(!keep.has(e.dataset.u))e.remove();
+ drawSel()}
+function drawSel(){const it=cur(),hs=$('#hs'),hd=$('#hd'),pg=$('#ovp');if(!it||!PB[it.pid]){pg.setAttribute('points','');hs.style.display=hd.style.display='none';return}
+ const g=geo(it),P=[];for(const l of g.L)for(const [x,y] of [[0,0],[g.w,0],[g.w,g.h],[0,g.h]])P.push(ap(l.M,x,y));
+ const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ pg.setAttribute('points',`${x0},${y0} ${x1},${y0} ${x1},${y1} ${x0},${y1}`);
+ const {W,H}=dims(),cl=(x,y)=>[Math.min(W-24,Math.max(24,x)),Math.min(H-24,Math.max(24,y))],a=cl(x1,y1),b=cl(x0,y0);
+ hs.style.display=hd.style.display='grid';hs.style.left=a[0]+'px';hs.style.top=a[1]+'px';hd.style.left=b[0]+'px';hd.style.top=b[1]+'px'}
+new ResizeObserver(()=>render()).observe(stage);
+
+/* ---------- items ---------- */
+const cur=()=>items.find(i=>i.u===sel);
+const snap=()=>JSON.stringify(items);
+function pushUndo(s){undo.push(s);if(undo.length>60)undo.shift();$('#bUndo').disabled=false}
+function place(p){closeSheet();const s=snap(),n=items.length;const it={u:uid++,pid:p.id,x:.5+(n%3-1)*.04,y:(innerWidth<900?.27:.5)+(n%2)*.04,s:1,r:0,rx:0,ry:0,fx:1};items.push(it);pushUndo(s);select(it.u);render();
+ toast(`${p.name.slice(0,40)}: ${p.w}×${p.h}×${p.d} ס"מ`+(calibrated?'':'. לגודל מדויק: תפריט ← קנה מידה'),4200)}
+function select(u){sel=u;syncEd();drawSel()}
+
+/* ---------- editor ---------- */
+const SL=[['rS','s',v=>v/100,v=>Math.round(v*100),v=>v+'%'],['rY','ry',v=>+v,v=>Math.round(v),v=>v+'°'],['rX','rx',v=>+v,v=>Math.round(v),v=>v+'°'],['rR','r',v=>+v,v=>Math.round(v),v=>v+'°']];
+function syncEd(){const it=cur(),p=it&&PB[it.pid];$('#ed').hidden=!p;$('#menuBtn').hidden=!!p||!!ruler;if(!p)return;
+ $('#edn').textContent=p.name;
+ for(const [k,id] of [['w','dW'],['h','dH'],['d','dD']])if(document.activeElement!==$('#'+id))$('#'+id).value=p[k];
+ $('#dL').checked=p.lock!==false;
+ SL.forEach(([id,k,,to,fmt])=>{const v=to(it[k]);$('#'+id).value=v;$('#o'+id[1]).textContent=fmt(v)});
+ $('#bBg').hidden=!p.raw||(!p.did&&!p.useRaw);$('#bBg').textContent=p.useRaw?'הסר רקע':'החזר רקע';$('#bMir').classList.toggle('on',it.fx<0);
+ $('#edHint').textContent=calibrated?'100% = הגודל האמיתי לפי קנה המידה שמדדתם. אם המוצר קרוב יותר או רחוק יותר מהמצלמה, שנו את הגודל.':'כדי שהגודל יהיה מדויק לחדר שלכם: תפריט ← "קנה מידה", ומודדים משהו שאתם יודעים את האורך שלו.'}
+let slB=null;
+SL.forEach(([id,k,from,,fmt])=>{const el=$('#'+id);el.addEventListener('input',()=>{const it=cur();if(!it)return;if(!slB)slB=snap();it[k]=from(el.value);$('#o'+id[1]).textContent=fmt(el.value);render()});el.addEventListener('change',()=>{if(slB){pushUndo(slB);slB=null}})});
+function setDim(k,v){const it=cur(),p=it&&PB[it.pid];if(!p||!(v>=0))return;const a=asp(p);
+ if(k==='w'&&v>0){p.w=r1(v);if(p.lock!==false)p.h=r1(v*a)}
+ if(k==='h'&&v>0){p.h=r1(v);if(p.lock!==false)p.w=r1(v/a)}
+ if(k==='d')p.d=r1(v);saveP(p);render();syncEd()}
+$('#dW').addEventListener('input',e=>setDim('w',parseFloat(e.target.value)));
+$('#dH').addEventListener('input',e=>setDim('h',parseFloat(e.target.value)));
+$('#dD').addEventListener('input',e=>setDim('d',parseFloat(e.target.value)));
+$('#dL').addEventListener('change',e=>{const it=cur(),p=it&&PB[it.pid];if(!p)return;p.lock=e.target.checked;if(p.lock)p.h=r1(p.w*asp(p));saveP(p);render();syncEd()});
+const act=f=>()=>{const it=cur();if(!it)return;const s=snap();f(it);pushUndo(s);render();syncEd()};
+$('#bMir').addEventListener('click',act(it=>it.fx*=-1));
+$('#bRst').addEventListener('click',act(it=>{it.s=1;it.r=0;it.rx=0;it.ry=0}));
+$('#bDup').addEventListener('click',()=>{const it=cur();if(!it)return;const s=snap(),n={...it,u:uid++,x:it.x+.04,y:it.y+.04};items.push(n);pushUndo(s);select(n.u);render()});
+function del(){const it=cur();if(!it)return;const s=snap();items=items.filter(i=>i!==it);pushUndo(s);select(null);render()}
+$('#bDel').addEventListener('click',del);$('#hd').addEventListener('click',del);
+$('#bDone').addEventListener('click',()=>select(null));
+$('#bUndo').addEventListener('click',()=>{if(!undo.length)return;items=JSON.parse(undo.pop());if(!cur())sel=null;$('#bUndo').disabled=!undo.length;render();syncEd()});
+$('#bBg').addEventListener('click',()=>{const it=cur(),p=it&&PB[it.pid];if(!p)return;p.useRaw=!p.useRaw;if(p.lock!==false)p.h=r1(p.w*asp(p));saveP(p);render();syncEd()});
+
+/* ---------- gestures ---------- */
+const PT=new Map();let g=null;
+const pt=e=>{const r=stage.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+const norm=a=>((a+540)%360)-180;
+function startDrag(id){const it=cur();if(!it)return;g={t:'drag',id,p0:PT.get(id),x0:it.x,y0:it.y,b:g?.b||snap(),moved:g?.moved}}
+function startPinch(){const it=cur();if(!it)return;const [a,b]=[...PT.values()];g={t:'pinch',d0:Math.hypot(b.x-a.x,b.y-a.y)||1,a0:Math.atan2(b.y-a.y,b.x-a.x),m0:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},s0:it.s,r0:it.r,x0:it.x,y0:it.y,b:g?.b||snap(),moved:g?.moved}}
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('#hd'))return;const p=pt(e);
+ if(ruler){ruler.a=p;ruler.b=p;ruler.id=e.pointerId;try{stage.setPointerCapture(e.pointerId)}catch(_){}drawRuler();return}
+ PT.set(e.pointerId,p);try{stage.setPointerCapture(e.pointerId)}catch(_){}
+ if(e.target.closest('#hs')){const it=cur();if(!it)return;const {W,H}=dims(),cx=it.x*W,cy=it.y*H;g={t:'hs',c:{x:cx,y:cy},v0:Math.hypot(p.x-cx,p.y-cy)||1,a0:Math.atan2(p.y-cy,p.x-cx),s0:it.s,r0:it.r,b:snap()};return}
+ if(PT.size===1){const im=e.target.closest('.it img');if(im){select(+im.dataset.u);g=null;startDrag(e.pointerId)}else{g=null;select(null)}}
+ else if(PT.size===2&&sel)startPinch()});
+stage.addEventListener('pointermove',e=>{const p=pt(e);
+ if(ruler&&ruler.id===e.pointerId){ruler.b=p;drawRuler();return}
+ if(!PT.has(e.pointerId))return;PT.set(e.pointerId,p);const it=cur();if(!g||!it)return;const {W,H}=dims();
+ if(g.t==='drag'&&e.pointerId===g.id){it.x=g.x0+(p.x-g.p0.x)/W;it.y=g.y0+(p.y-g.p0.y)/H}
+ else if(g.t==='pinch'&&PT.size>=2){const [a,b]=[...PT.values()];it.s=Math.min(8,Math.max(.05,g.s0*Math.hypot(b.x-a.x,b.y-a.y)/g.d0));it.r=norm(g.r0+(Math.atan2(b.y-a.y,b.x-a.x)-g.a0)/D);it.x=g.x0+((a.x+b.x)/2-g.m0.x)/W;it.y=g.y0+((a.y+b.y)/2-g.m0.y)/H}
+ else if(g.t==='hs'){it.s=Math.min(8,Math.max(.05,g.s0*Math.hypot(p.x-g.c.x,p.y-g.c.y)/g.v0));it.r=norm(g.r0+(Math.atan2(p.y-g.c.y,p.x-g.c.x)-g.a0)/D)}
+ g.moved=1;render();syncEd()});
+function up(e){if(ruler&&ruler.id===e.pointerId){ruler.id=null;if(ruler.a&&Math.hypot(ruler.b.x-ruler.a.x,ruler.b.y-ruler.a.y)>20){$('#rulCm').value='';$('#rulDlg').classList.add('on');setTimeout(()=>$('#rulCm').focus(),50)}return}
+ if(!PT.has(e.pointerId))return;PT.delete(e.pointerId);if(!g)return;
+ if(g.t==='pinch'&&PT.size===1){startDrag([...PT.keys()][0]);return}
+ if(PT.size===0){if(g.moved)pushUndo(g.b);g=null}}
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{const it=cur();if(!it)return;e.preventDefault();if(e.shiftKey)it.ry=Math.max(-85,Math.min(85,it.ry+(e.deltaY>0?3:-3)));else it.s=Math.min(8,Math.max(.05,it.s*(e.deltaY>0?.95:1.05)));render();syncEd()},{passive:false});
+addEventListener('keydown',e=>{if(e.target.matches('input'))return;
+ if(e.key==='Escape'){closeDlgs();closeSheet();if(ruler)endRuler();else select(null);return}
+ if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('#bUndo').click();return}
+ const it=cur();if(!it)return;if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del();return}
+ const m={ArrowLeft:[-.004,0],ArrowRight:[.004,0],ArrowUp:[0,-.004],ArrowDown:[0,.004]}[e.key];if(m){e.preventDefault();it.x+=m[0];it.y+=m[1];render()}});
+
+/* ---------- ruler (scale) ---------- */
+function drawRuler(){const r=ruler,on=!!(r&&r.a);$('#rul').hidden=!on;if(!on)return;$('#rl').setAttribute('x1',r.a.x);$('#rl').setAttribute('y1',r.a.y);$('#rl').setAttribute('x2',r.b.x);$('#rl').setAttribute('y2',r.b.y);
+ $('#ra').setAttribute('cx',r.a.x);$('#ra').setAttribute('cy',r.a.y);$('#rb').setAttribute('cx',r.b.x);$('#rb').setAttribute('cy',r.b.y);
+ const t=$('#rt');t.setAttribute('x',(r.a.x+r.b.x)/2);t.setAttribute('y',(r.a.y+r.b.y)/2-14);t.textContent=calibrated?r1(Math.hypot(r.b.x-r.a.x,r.b.y-r.a.y)/ppc())+' ס"מ':''}
+function startRuler(){closeSheet();select(null);ruler={};$('#rulBar').hidden=false;$('#menuBtn').hidden=true;stage.classList.add('ruling');drawRuler()}
+function endRuler(){ruler=null;$('#rulBar').hidden=true;$('#menuBtn').hidden=false;stage.classList.remove('ruling');drawRuler()}
+$('#bRuler').addEventListener('click',startRuler);$('#rulX').addEventListener('click',endRuler);
+$('#rulOk').addEventListener('click',()=>{const cm=parseFloat($('#rulCm').value);if(!(cm>0)||!ruler||!ruler.a){$('#rulCm').focus();return}const r=ruler,px=Math.hypot(r.b.x-r.a.x,r.b.y-r.a.y);ppcRel=px/cm/dims().W;calibrated=true;try{localStorage.setItem('room-ppc',ppcRel)}catch(_){}
+ $('#rulDlg').classList.remove('on');endRuler();render();toast('קנה המידה נשמר. כל המוצרים מוצגים עכשיו בגודל האמיתי שלהם')});
+$('#rulCm').addEventListener('keydown',e=>{if(e.key==='Enter')$('#rulOk').click()});
+$('#rulNo').addEventListener('click',()=>{$('#rulDlg').classList.remove('on');if(ruler)ruler.a=null;drawRuler()});
+
+/* ---------- camera ---------- */
+async function startCam(){$('#camMsg').hidden=true;
+ if(!navigator.mediaDevices?.getUserMedia){camFail('הדפדפן כאן לא מאפשר מצלמה. פתחו את האפליקציה דרך "הפעל את האפליקציה", ב-Chrome.');return}
+ try{stream?.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}},audio:false});vid.srcObject=stream;vid.hidden=false;bgi.hidden=true;await vid.play().catch(()=>{})}
+ catch(e){camFail(e&&e.name==='NotAllowedError'?'כדי לראות את החדר צריך לאשר גישה למצלמה. אם סירבתם, לחצו על סמל המצלמה בשורת הכתובת ובחרו "אפשר".':'לא מצאתי מצלמה פעילה. בדקו שהמצלמה מחוברת ושאף תוכנה אחרת לא משתמשת בה.')}}
+function camFail(t){$('#camT').textContent=t;$('#camMsg').hidden=false}
+$('#camRetry').addEventListener('click',startCam);
+$('#camPhoto').addEventListener('click',()=>$('#fBg').click());
+$('#fBg').addEventListener('change',e=>{const f=e.target.files[0];if(f){stream?.getTracks().forEach(t=>t.stop());stream=null;vid.hidden=true;bgi.src=URL.createObjectURL(f);bgi.hidden=false;$('#camMsg').hidden=true}e.target.value=''});
+$('#bFlip').addEventListener('click',()=>{facing=facing==='environment'?'user':'environment';closeSheet();startCam()});
+
+/* ---------- sheet ---------- */
+function openSheet(){sheet.classList.add('on');sheet.setAttribute('aria-hidden','false');select(null);if(!cat)pickCat(MINE.length?'mine':'kb')}
+function closeSheet(){sheet.classList.remove('on');sheet.setAttribute('aria-hidden','true')}
+$('#menuBtn').addEventListener('click',()=>sheet.classList.contains('on')?closeSheet():openSheet());
+$('#shClose').addEventListener('click',closeSheet);
+$('#cats').innerHTML=CATS.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickCat(b.dataset.k)});
+const RES={};
+function pickCat(k){cat=k;document.querySelectorAll('#cats button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+ if(k==='mine'){showMine();return}
+ if(!server){$('#grid').innerHTML='<p class="hint">כדי לראות מוצרים מהחנויות, פתחו את האפליקציה דרך הקובץ "הפעל את האפליקציה".</p>';return}
+ if(RES[k]){show(RES[k],k);return}
+ $('#grid').innerHTML='<p class="hint">טוען מוצרים אמיתיים מהחנויות…</p>';
+ const c=CATS.find(x=>x[0]===k);searchMany(c[2]).then(L=>{RES[k]=L;if(cat===k)show(L,k)})}
+async function searchMany(list){const R=await Promise.all(list.map(([s,q])=>api(`/api/search?store=${s}&q=${enc(q)}`).catch(()=>[])));
+ const out=[],seen=new Set(),mx=Math.max(0,...R.map(r=>r.length));for(let i=0;i<mx;i++)for(const r of R){const x=r[i];if(x&&!seen.has(x.img)){seen.add(x.img);out.push(x)}}return out}
+function show(L,k){shown=L.map(x=>({...x,cat:k||guessCat(x.name)}));const hn=(CATS.find(c=>c[0]===k)||[])[4];
+ $('#grid').innerHTML=(hn?`<p class="hint" style="grid-column:1/-1">${esc(hn)}</p>`:'')+(L.length?shown.map((x,i)=>`<div class="card"><button class="pick" data-i="${i}"><img loading="lazy" alt="" src="/api/img?url=${enc(x.img)}"><span class="nm">${esc(x.name)}</span><span class="st">${esc(x.store)}${x.size?' · '+esc(x.size):''}</span></button></div>`).join(''):'<p class="hint">לא נמצאו מוצרים כאן. נסו חיפוש אחר, או הדביקו קישור למוצר.</p>')}
+function showMine(){$('#grid').innerHTML=MINE.length?MINE.map(p=>`<div class="card"><button class="pick" data-p="${esc(p.id)}"><img alt="" src="${srcOf(p)}"><span class="nm">${esc(p.name)}</span><span class="st">${p.w}×${p.h}×${p.d} ס"מ</span></button><button class="rm" data-rm="${esc(p.id)}" aria-label="הסר מהרשימה">✕</button></div>`).join(''):'<p class="hint">עוד אין כאן מוצרים. בחרו קטגוריה, חפשו מוצר או הדביקו קישור. כל מוצר שתוסיפו יישמר כאן.</p>'}
+$('#grid').addEventListener('click',e=>{const rm=e.target.closest('[data-rm]');if(rm){removeMine(rm.dataset.rm);return}
+ const b=e.target.closest('.pick');if(!b)return;if(b.dataset.p){const p=PB[b.dataset.p];if(p)place(p);return}addFromResult(shown[+b.dataset.i])});
+async function doSearch(){const q=$('#q').value.trim();if(!q)return;if(/^https?:\/\//.test(q)){addFromLink(q);return}
+ if(!server){note();return}cat='';document.querySelectorAll('#cats button').forEach(b=>b.classList.remove('on'));$('#grid').innerHTML='<p class="hint">מחפש באיקאה ובבאג…</p>';show(await searchMany([['bug',q],['ikea',q]]),guessCat(q))}
+$('#qGo').addEventListener('click',doSearch);$('#q').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch()});
+$('#lnkGo').addEventListener('click',()=>{const v=$('#lnk').value.trim();if(v)addFromLink(v);else $('#lnk').focus()});
+$('#lnk').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lnkGo').click()});
+function note(){const n=$('#note');n.hidden=server;n.textContent='החיפוש בחנויות והדבקת קישורים עובדים רק כשפותחים את האפליקציה דרך הקובץ "הפעל את האפליקציה". אפשר עדיין להעלות או להדביק תמונה של מוצר.'}
+
+/* ---------- adding real products ---------- */
+async function api(u){const r=await fetch(u);let j={};try{j=await r.json()}catch(_){}if(!r.ok)throw Object.assign(new Error(j.error||'error'),{status:j.status||r.status});return j}
+async function blobImg(b){const u=URL.createObjectURL(b);try{return await load(u)}finally{setTimeout(()=>URL.revokeObjectURL(u),3000)}}
+async function imgFromUrl(u){const r=await fetch('/api/img?url='+enc(u));if(!r.ok)throw new Error('img');return blobImg(await r.blob())}
+const hasDims=d=>d&&(d.w||d.h||(d.list&&d.list.length));
+let busyN=0;function busy(t){if(t){busyN++;toast(t,0)}else if(--busyN<=0){busyN=0;toastEl.classList.remove('on')}}
+async function addFromResult(r){if(!r)return;busy('מוסיף את המוצר…');
+ try{const img=await imgFromUrl(r.img),c=cutBg(img);let dd=r.dims;
+  if(!hasDims(dd)&&r.url){try{dd=(await api('/api/link?url='+enc(r.url))).dims}catch(_){}}
+  busy(false);place(newProduct({name:r.name,store:r.store,url:r.url,cat:r.cat},c,dd))}
+ catch(e){busy(false);toast('לא הצלחתי להוסיף את המוצר הזה. נסו מוצר אחר')}}
+async function addFromLink(url){if(!server){note();toast('הדבקת קישור עובדת כשפותחים דרך "הפעל את האפליקציה"');return}busy('קורא את הקישור…');
+ try{const l=await api('/api/link?url='+enc(url));let img=null;for(const u of (l.imgs&&l.imgs.length?l.imgs:[l.img]).filter(Boolean)){try{img=await imgFromUrl(u);break}catch(_){}}
+  busy(false);if(!img){toast('לא מצאתי תמונה של מוצר בקישור הזה. נסו קישור לעמוד של המוצר עצמו',4500);return}
+  let host='';try{host=new URL(url).hostname.replace(/^www\./,'')}catch(_){}
+  $('#lnk').value='';place(newProduct({name:l.name||'מוצר מקישור',store:host,url,cat:guessCat(l.name)},cutBg(img),l.dims))}
+ catch(e){busy(false);toast([401,403,429].includes(e.status)?'האתר הזה חוסם קריאה של קישורים (למשל KSP). אפשר להעתיק את תמונת המוצר עצמה ולהדביק אותה כאן':'לא הצלחתי לקרוא את הקישור. בדקו שהוא מלא ומתחיל ב-https',5200)}}
+async function addFromBlob(b){busy('מוסיף את התמונה…');try{const c=cutBg(await blobImg(b));busy(false);place(newProduct({name:'מוצר שלי '+(MINE.length+1),store:'',url:'',cat:null},c,{}))}catch(_){busy(false);toast('לא הצלחתי לקרוא את התמונה')}}
+function newProduct(m,c,dd){const p={id:'p'+Date.now()+Math.floor(Math.random()*1e4),...m,src:c.src,raw:c.raw,iw:c.w,ih:c.h,rw:c.rw,rh:c.rh,did:c.did,useRaw:false,lock:true};
+ Object.assign(p,resolveDims(dd,c.h/c.w,m.cat));MINE.unshift(p);PB[p.id]=p;saveP(p);if(cat==='mine')showMine();return p}
+function removeMine(id){const p=PB[id];if(!p)return;MINE.splice(MINE.indexOf(p),1);items=items.filter(i=>i.pid!==id);delete PB[id];try{idb.del(id).catch(()=>{})}catch(_){}if(!cur())sel=null;render();syncEd();showMine()}
+$('#bUpl').addEventListener('click',()=>$('#fProd').click());
+$('#fProd').addEventListener('change',async e=>{for(const f of e.target.files)await addFromBlob(f);e.target.value=''});
+addEventListener('paste',e=>{const L=[...(e.clipboardData?.items||[])],f=L.find(i=>i.kind==='file'&&i.type.startsWith('image/'));
+ if(f){e.preventDefault();addFromBlob(f.getAsFile());return}
+ const t=(e.clipboardData?.getData('text')||'').trim();if(/^https?:\/\/\S+$/.test(t)&&(e.target.id==='lnk'||!(e.target.closest&&e.target.closest('input')))){e.preventDefault();$('#lnk').value=t;addFromLink(t)}});
+let dragN=0;
+addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].some(t=>t==='Files'||t==='text/uri-list')){dragN++;$('#drop').classList.add('on')}});
+addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;$('#drop').classList.remove('on')}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',async e=>{e.preventDefault();dragN=0;$('#drop').classList.remove('on');const fs=[...(e.dataTransfer?.files||[])].filter(f=>f.type.startsWith('image/'));
+ if(fs.length){for(const f of fs)await addFromBlob(f);return}const u=(e.dataTransfer?.getData('text/uri-list')||'').split('\n').map(s=>s.trim()).find(s=>/^https?:/.test(s));if(u)addFromLink(u)});
+
+/* ---------- background removal ---------- */
+function cutBg(img){
+ const M=1100,iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,k=Math.min(1,M/Math.max(iw,ih)),w=Math.max(1,Math.round(iw*k)),h=Math.max(1,Math.round(ih*k));
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);
+ const raw=c.toDataURL('image/png'),id=x.getImageData(0,0,w,h),d=id.data,B=[];
+ for(let i=0;i<w;i++)B.push(i,(h-1)*w+i);for(let j=1;j<h-1;j++)B.push(j*w,j*w+w-1);
+ let did=false;
+ if(B.filter(p=>d[p*4+3]<20).length/B.length<.5){const cnt=new Map(),qz=p=>(d[p*4]>>4)<<8|(d[p*4+1]>>4)<<4|(d[p*4+2]>>4);for(const p of B){const q=qz(p);cnt.set(q,(cnt.get(q)||0)+1)}
+  let best=0,bq=0;cnt.forEach((v,q)=>{if(v>best){best=v;bq=q}});let r=0,gg=0,b=0,n=0;for(const p of B)if(qz(p)===bq){r+=d[p*4];gg+=d[p*4+1];b+=d[p*4+2];n++}r/=n;gg/=n;b/=n;
+  const T=44,dist=i=>Math.hypot(d[i]-r,d[i+1]-gg,d[i+2]-b);
+  if(B.filter(p=>dist(p*4)<T).length/B.length>.5){const bg=new Uint8Array(w*h),st=[];for(const p of B)if(!bg[p]&&dist(p*4)<T){bg[p]=1;st.push(p)}
+   while(st.length){const p=st.pop(),px=p%w;for(const q of [px>0?p-1:-1,px<w-1?p+1:-1,p>=w?p-w:-1,p<w*h-w?p+w:-1])if(q>=0&&!bg[q]&&dist(q*4)<T){bg[q]=1;st.push(q)}}
+   for(let p=0;p<w*h;p++){if(bg[p]){d[p*4+3]=0;continue}const px=p%w;if((px>0&&bg[p-1])||(px<w-1&&bg[p+1])||(p>=w&&bg[p-w])||(p<w*h-w&&bg[p+w]))d[p*4+3]=Math.round(d[p*4+3]*Math.min(1,dist(p*4)/(T*2.2)))}
+   x.putImageData(id,0,0);did=true}}
+ let x0=w,y0=h,x1=-1,y1=-1;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>16){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}
+ if(x1<0){x0=0;y0=0;x1=w-1;y1=h-1}
+ const cw=x1-x0+1,ch=y1-y0+1,o=document.createElement('canvas');o.width=cw;o.height=ch;o.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,cw,ch);
+ return {src:o.toDataURL('image/png'),raw,w:cw,h:ch,rw:w,rh:h,did}}
+
+/* ---------- my products, kept on this computer ---------- */
+const idb=(()=>{let pr;const open=()=>pr||(pr=new Promise((res,rej)=>{const r=indexedDB.open('my-room-real',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+ const tx=async(m,f)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('p',m),q=f(t.objectStore('p'));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error)})};
+ return {all:()=>tx('readonly',s=>s.getAll()),put:v=>tx('readwrite',s=>s.put(v)),del:id=>tx('readwrite',s=>s.delete(id))}})();
+const svT={};
+function saveP(p){clearTimeout(svT[p.id]);svT[p.id]=setTimeout(()=>{try{const v={};for(const k in p)if(k[0]!=='_')v[k]=p[k];idb.put(v).catch(()=>{})}catch(_){}},300)}
+async function loadMine(){try{const L=await Promise.race([idb.all(),new Promise(r=>setTimeout(()=>r([]),1500))]);(L||[]).sort((a,b)=>b.id.localeCompare(a.id)).forEach(p=>{if(!PB[p.id]){MINE.push(p);PB[p.id]=p}})}catch(_){}}
+
+/* ---------- photo of the room ---------- */
+let shotUrl=null;
+async function capture(){const {W,H}=dims(),dpr=Math.min(2,devicePixelRatio||1),cv=document.createElement('canvas');cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);const x=cv.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,cv.width,cv.height);
+ const live=!vid.hidden&&vid.videoWidth,src=live?vid:bgi,sw=live?vid.videoWidth:bgi.naturalWidth,sh=live?vid.videoHeight:bgi.naturalHeight;
+ if(sw&&sh){const k=Math.max(W/sw,H/sh),dw=sw*k,dh=sh*k;x.setTransform(dpr,0,0,dpr,0,0);x.drawImage(src,(W-dw)/2,(H-dh)/2,dw,dh)}
+ for(const it of items){const p=PB[it.pid];if(!p)continue;const g=geo(it),A=await load(srcOf(p)),B=await load(darkOf(p));
+  for(const l of g.L){const M=l.M;x.setTransform(M[0]*dpr,M[1]*dpr,M[2]*dpr,M[3]*dpr,M[4]*dpr,M[5]*dpr);x.drawImage(l.i===0?A:B,0,0,g.w,g.h)}}
+ x.setTransform(1,0,0,1,0,0);return new Promise(r=>cv.toBlob(r,'image/jpeg',.92))}
+$('#bShot').addEventListener('click',async()=>{closeSheet();select(null);await new Promise(r=>setTimeout(r,280));let b;try{b=await capture()}catch(_){toast('לא הצלחתי לצלם. נסו שוב');return}
+ if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=URL.createObjectURL(b);$('#shotImg').src=shotUrl;$('#shotDlg').classList.add('on')});
+$('#shotSave').addEventListener('click',()=>{const a=document.createElement('a');a.href=shotUrl;a.download='החדר-שלי.jpg';document.body.appendChild(a);a.click();a.remove()});
+$('#shotX').addEventListener('click',()=>$('#shotDlg').classList.remove('on'));
+function closeDlgs(){document.querySelectorAll('.dlg.on').forEach(d=>d.classList.remove('on'))}
+
+/* ---------- start ---------- */
+(async()=>{startCam();await loadMine();
+ try{server=(await (await fetch('/api/ping',{cache:'no-store'})).json()).ok===true}catch(_){server=false}
+ note()})();
+}
+</script>
+</body>
+</html>
